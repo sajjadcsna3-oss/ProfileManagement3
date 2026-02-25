@@ -1,49 +1,53 @@
 import SwiftUI
-import SwiftData
 
 struct RootView: View {
 
-    @Environment(\.modelContext) private var context
-    @State private var environment = AppEnvironment()
+    @StateObject private var router = AppRouter()
+    @State private var showSplash = true
 
     var body: some View {
-
-        NavigationStack(path: $environment.router.path) {
-
-            SplashView(
-                viewModel: SplashViewModel(router: environment.router)
-            )
-            .navigationDestination(for: Core.Route.self) { route in
-
+        NavigationStack(path: $router.path) {
+            Group {
+                if showSplash {
+                    SplashScreen()
+                } else {
+                    HomeView(viewModel: HomeViewModel(router: router))
+                }
+            }
+            .navigationDestination(for: AppRoute.self) { route in
                 switch route {
-
                 case .home:
-                    HomeView(router: environment.router)
+                    HomeView(viewModel: HomeViewModel(router: router))
 
                 case .profile:
-                    if let persistence = environment.persistenceService {
-                        ProfileView(
-                            viewModel: ProfileViewModel(
-                                persistence: persistence,
-                                router: environment.router
+                    ProfileView(
+                        viewModel: ProfileViewModel(
+                            router: router,
+                            persistenceService: PersistenceService(
+                                context: SwiftDataStack.shared.context
                             )
                         )
-                    }
+                    )
 
-                case .editProfile:
-                    if let persistence = environment.persistenceService {
-                        EditProfileView(
-                            viewModel: EditProfileViewModel(
-                                persistence: persistence,
-                                router: environment.router
-                            )
+                case .editProfile(let profile):
+                    EditProfileView(
+                        viewModel: EditProfileViewModel(
+                            profile: profile,
+                            persistenceService: PersistenceService(
+                                context: SwiftDataStack.shared.context
+                            ),
+                            router: router,
+                            pickerService: ImagePickerService(),
+                            cropService: ImageCropService()
                         )
-                    }
+                    )
                 }
             }
         }
         .onAppear {
-            environment.setupContext(context)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                showSplash = false
+            }
         }
     }
 }

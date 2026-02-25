@@ -1,24 +1,17 @@
+
 import SwiftUI
-import Observation
-
-@MainActor
-@Observable
-final class AppRouter {
-
-    var path = NavigationPath()
-
-    func go(_ route: Core.Route) {
+import Combine
+final class AppRouter: ObservableObject {
+    
+    @Published var path = NavigationPath()
+    
+     func push(_ route: AppRoute) {
         path.append(route)
     }
-
-    func back() {
-        if !path.isEmpty {
-            path.removeLast()
-        }
+    func pop() {
+        path.removeLast()
     }
-
-    func setRoot(_ route: Core.Route) {
-        path = NavigationPath()
-        path.append(route)
+    func popToRoot() {
+        path.removeLast(path.count)
     }
 }
